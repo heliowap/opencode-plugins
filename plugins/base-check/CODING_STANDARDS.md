@@ -25,9 +25,7 @@
   the index mtime is untouched.
 - The report is appended to the prompt, never prepended: attachment `mention` offsets index into
   that text.
-- The report never tells a model to mutate the repository. It states facts, and its last line
-  forbids pulling, rebasing or merging on the model's own initiative. It does not override the
-  user: a rebase the user asks for is still the user's call.
+- The report never tells a model to mutate the repository. It states facts only.
 - The session's first prompt waits on this check, so the whole check has a deadline in
   `src/index.ts`, not just a timeout per git command: the steps run in sequence and their timeouts
   would otherwise add up. Past the deadline the prompt goes through unannotated.

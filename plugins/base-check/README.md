@@ -20,7 +20,6 @@ Base check: branch dev at 7c597b5.
 Base: 1 commit behind origin/dev.
 Upstream: 1 commit behind origin/dev.
 Worktree: 2 uncommitted changes, so a rebase here would need a stash.
-No files were changed: this check only ran git fetch --prune and read-only git commands. Do not pull, rebase or merge on your own initiative.
 ```
 
 - **Base** is how far behind your integration branch you are. This is the "stale base" the plugin
@@ -41,9 +40,6 @@ gets no report at all. Anything git declined to answer is reported as unread rat
 with a plausible value: `Base check: branch dev at an unknown commit.`, `Worktree: could not be
 read.`, `Base: the distance to origin/dev could not be counted.`
 
-The last line is a prohibition, not an invitation: it tells the model not to pull, rebase or merge
-on its own initiative, and it does not override a rebase you ask for yourself.
-
 ## Install
 
 ```jsonc title="opencode.jsonc"
@@ -58,12 +54,8 @@ on its own initiative, and it does not override a rebase you ask for yourself.
 The ref the session's base is compared against. Without it the plugin falls back to the remote's own
 default branch (`refs/remotes/origin/HEAD`), which is often **not** the branch you work from: a
 repository whose `origin/HEAD` points at `main` while everyone branches off `dev` needs
-`"base": "origin/dev"` to report anything useful. A fallback says so in the report, so a count
-against the wrong branch is never silent:
-
-```
-Base: 37 commits behind origin/main (the remote's default branch; set this plugin's "base" option to compare against another).
-```
+`"base": "origin/dev"` to report anything useful. The report reads the same for a fallback as for a
+configured ref, so set the option wherever the default branch is not the one you work from.
 
 A configured ref the repository does not have is reported as such, and when nothing resolves at all
 the report asks for the option instead of guessing.

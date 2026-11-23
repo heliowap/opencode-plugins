@@ -14,9 +14,6 @@ const facts = (overrides: Partial<Facts> = {}): Facts => ({
   ...overrides,
 })
 
-const GUARD =
-  "No files were changed: this check only ran git fetch --prune and read-only git commands. Do not pull, rebase or merge on your own initiative."
-
 const line = (facts: Facts, prefix: string) =>
   describe(facts)
     .split("\n")
@@ -29,7 +26,6 @@ test("reports head, stale base, in-sync upstream and a clean worktree", () => {
       "Base: 37 commits behind origin/dev.",
       "Upstream: in sync with origin/dev.",
       "Worktree: clean.",
-      GUARD,
     ].join("\n"),
   )
 })
@@ -49,9 +45,9 @@ test("counts a single commit in the singular", () => {
   expect(line(facts({ base: { ...BEHIND, behind: 1 } }), "Base:")).toBe("Base: 1 commit behind origin/dev.")
 })
 
-test("says so when the base ref was defaulted instead of configured", () => {
+test("reports a defaulted base ref the same way as a configured one", () => {
   expect(line(facts({ base: { ...BEHIND, ref: "origin/main", defaulted: true } }), "Base:")).toBe(
-    'Base: 37 commits behind origin/main (the remote\'s default branch; set this plugin\'s "base" option to compare against another).',
+    "Base: 37 commits behind origin/main.",
   )
 })
 
