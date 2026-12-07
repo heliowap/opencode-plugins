@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { open, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { contextPaths, quotedDocuments } from "./context-output.ts";
 import type { Engine } from "./engine.ts";
@@ -30,6 +31,20 @@ const configInputs = [
 ];
 const surfaces = ".impeccable/surfaces";
 
+async function readRegular(path: string) {
+  try {
+    const file = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
+    try {
+      if (!(await file.stat()).isFile()) return null;
+      return await file.readFile("utf8");
+    } finally {
+      await file.close().catch(() => {});
+    }
+  } catch {
+    return null;
+  }
+}
+
 export class DesignContext {
   private readonly current = new Map<string, string>();
   private readonly resolvedInputs = new Set<string>();
@@ -59,7 +74,7 @@ export class DesignContext {
     ];
     const paths = new Set([...candidates, ...this.resolvedInputs]);
     const contents = [...paths].map(async (path) =>
-      JSON.stringify([path, await readFile(path, "utf8").catch(() => null)]),
+      JSON.stringify([path, await readRegular(path)]),
     );
     for (const content of await Promise.all(contents)) hash.update(`${content.length}:${content}`);
     return hash.digest("hex");
@@ -72,9 +87,11 @@ export class DesignContext {
       const output = await this.engine.context(deadline);
       const paths = Object.values(contextPaths(output)).filter((path) => path !== null);
       const sources = new Map(
-        await Promise.all(paths.map(async (path) =>
-          [path, await readFile(resolve(this.target, path), "utf8")] as const,
-        )),
+        await Promise.all(paths.map(async (path) => {
+          const text = await readRegular(resolve(this.target, path));
+          if (text === null) throw new Error("Impeccable context input is unreadable");
+          return [path, text] as const;
+        })),
       );
       for (const path of paths) this.resolvedInputs.add(resolve(this.target, path));
       const quoted = quotedDocuments(output, sources);
