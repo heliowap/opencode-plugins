@@ -2,14 +2,14 @@ import { realpath } from "node:fs/promises";
 import { relative } from "node:path";
 import type { Plugin } from "@opencode/plugin";
 import { Automation } from "./automation.ts";
-import { DesignContext } from "./design-context.ts";
+import { clearDesignContext, DesignContext } from "./design-context.ts";
 import { resolve } from "./discovery.ts";
 import { EngineState } from "./engine-state.ts";
 import { Engine } from "./engine.ts";
 import type { Events, Host, SessionEvents } from "./host.ts";
 import { messagesFor } from "./messages.ts";
 import { PromptBudget } from "./prompt-budget.ts";
-import { inactive, upward } from "./resolution.ts";
+import { inactive, noDocuments, upward } from "./resolution.ts";
 import { Sources } from "./sources.ts";
 
 export type { Events, Host, SessionEvents };
@@ -40,6 +40,13 @@ export default {
       // Only stderr leaves a standalone server, with --print-logs. Stdout never does.
       if (!resolution.quiet)
         console.warn(`[impeccable] Inactive in this project: ${resolution.reason}`);
+      if (resolution.reason === noDocuments)
+        await context.session.hook(
+          "prompt",
+          guarded(async ({ sessionID }: SessionEvents["prompt"]) => {
+            await clearDesignContext(context.session.instructions.entry, sessionID);
+          }),
+        );
       return;
     }
     const { projectRoot, targetDirectory: target, skillDirectory, launcher } = resolution;
@@ -59,6 +66,7 @@ export default {
         messages.contextLabel,
         engine,
         context.session.instructions.entry,
+        projectRoot,
       ),
       budget: new PromptBudget(context.storage),
       messages,

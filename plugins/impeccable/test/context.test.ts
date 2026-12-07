@@ -142,6 +142,104 @@ test("removing the project documents removes the entry", async () => {
   expect(world.context()).toBeUndefined();
 });
 
+test("root-only documents in a monorepo reach the root target", async () => {
+  await rm(join(world.app, "PRODUCT.md"));
+  await rm(join(world.app, "DESIGN.md"));
+  await put(join(world.root, "PRODUCT.md"), "# Root product\n\nROOT-ONLY-PRODUCT");
+  await put(join(world.root, "DESIGN.md"), "# Root design\n\nROOT-ONLY-DESIGN");
+  await world.reload();
+
+  await readView();
+
+  expect(world.context()).toContain("ROOT-ONLY-PRODUCT");
+  expect(world.context()).toContain("ROOT-ONLY-DESIGN");
+  expect(world.context()).toContain("material from the project root,");
+});
+
+test.each(["PRODUCT.md", "DESIGN.md"])("empty %s preserves the companion and refreshes", async (name) => {
+  await writeFile(join(world.app, name), "");
+  await readView();
+  expect(world.context()).toContain(name === "PRODUCT.md" ? "Calm and dense." : "# Fixture");
+
+  await writeFile(join(world.app, name), "# Previously empty\n\nNOW-POPULATED");
+  await world.prompt("msg_populated");
+  expect(world.context()).toContain("NOW-POPULATED");
+  await writeFile(join(world.app, name), "");
+  await world.prompt("msg_empty");
+  expect(world.context()).not.toContain("NOW-POPULATED");
+  expect(world.context()).toContain(name === "PRODUCT.md" ? "Calm and dense." : "# Fixture");
+});
+
+test("inactive reload removes only owned context on resumed sessions", async () => {
+  await readView();
+  await world.read("apps/web/src/view.html", badPage, { sessionID: "ses_resumed" });
+  world.entries.get("ses_test")?.set("other.plugin", "Keep unrelated instructions");
+  await rm(join(world.app, "PRODUCT.md"));
+  await rm(join(world.app, "DESIGN.md"));
+  await world.reload();
+
+  await world.prompt("msg_two");
+  await world.prompt("msg_resumed", "ses_resumed");
+
+  expect(world.context()).toBeUndefined();
+  expect(world.context("ses_resumed")).toBeUndefined();
+  expect(world.entries.get("ses_test")?.get("other.plugin")).toBe("Keep unrelated instructions");
+  expect(world.registered).toEqual(["session prompt"]);
+});
+
+test("inherited root documents refresh an attached workspace", async () => {
+  await rm(join(world.app, "PRODUCT.md"));
+  await put(join(world.root, "PRODUCT.md"), "# Product\n\nROOT-BEFORE");
+  await readView();
+  expect(world.context()).toContain("ROOT-BEFORE");
+
+  await writeFile(join(world.root, "PRODUCT.md"), "# Product\n\nROOT-AFTER");
+  await world.prompt("msg_two");
+
+  expect(world.context()).toContain("ROOT-AFTER");
+  expect(world.context()).not.toContain("ROOT-BEFORE");
+});
+
+test("an empty local document overrides inherited guidance on the next prompt", async () => {
+  await rm(join(world.app, "PRODUCT.md"));
+  await put(join(world.root, "PRODUCT.md"), "# Product\n\nINHERITED-PRODUCT");
+  await readView();
+  expect(world.context()).toContain("INHERITED-PRODUCT");
+
+  await writeFile(join(world.app, "PRODUCT.md"), "");
+  await world.prompt("msg_two");
+
+  expect(world.context()).not.toContain("INHERITED-PRODUCT");
+  expect(world.context()).toContain("Calm and dense.");
+});
+
+test("losing the skill on reload preserves existing project guidance", async () => {
+  await readView();
+  await rm(join(world.root, ".opencode/skills/impeccable"));
+  await world.reload();
+  await world.prompt("msg_two");
+
+  expect(world.context()).toContain("Calm and dense.");
+  expect(world.registered).toEqual([]);
+});
+
+test("document labels after separators survive while engine directives stay out", async () => {
+  await design("Calm.\n\n---\n\nBRAND_VOICE: concise and warm.");
+
+  await readView();
+
+  expect(world.context()).toContain("Calm.\n\n---\n\nBRAND_VOICE: concise and warm.");
+  expect(world.context()).not.toContain("SUBAGENT_AUTHORIZATION:");
+  expect(world.context()).not.toContain("MANUAL_DETECTOR_REQUIRED:");
+});
+
+test("an LF-normalized range read of a CRLF source attaches context", async () => {
+  await writeFile(world.file, "<main>\r\n  <p>Range</p>\r\n</main>\r\n");
+  await world.read("apps/web/src/view.html", "<main>\n  <p>Range</p>");
+
+  expect(world.context()).toContain("Calm and dense.");
+});
+
 test("directives around the documents never reach the entry", async () => {
   await world.useLauncher(
     scanned,

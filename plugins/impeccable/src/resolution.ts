@@ -16,6 +16,7 @@ export type Choice = { target: string } | { reason: string; quiet: boolean };
 export type Options = { targetDirectory?: string; skillDirectory?: string };
 
 export const documents = ["PRODUCT.md", "DESIGN.md"];
+export const noDocuments = "no PRODUCT.md or DESIGN.md at the project root or in a declared workspace";
 
 export const inactive = (reason: string, quiet = false): Resolution => ({
   status: "inactive",
@@ -122,7 +123,7 @@ export function selectTarget({ root, location, workspaces, rootDocumented }: Doc
   }
   if (rootDocumented) return { target: root };
   return {
-    reason: "no PRODUCT.md or DESIGN.md at the project root or in a declared workspace",
+    reason: noDocuments,
     quiet: true,
   };
 }
