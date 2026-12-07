@@ -28,6 +28,7 @@ Host suites start a real `opencode serve` against a fixture provider, so `openco
 - model-policy: `plugins/model-policy/README.md`, section Development (`bun run test:host`).
 - protect-agents-md: `plugins/protect-agents-md/README.md`, section Development.
 - cold-read: `plugins/cold-read/README.md`, section Development.
+- impeccable: `plugins/impeccable/README.md`, section Development (`bun run test:live`, Linux only). `PATH` is not enough here: set `OPENCODE_BIN` to an OpenCode 2.4.5 binary.
 
 ## Prove an install in isolation
 

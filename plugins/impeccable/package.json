@@ -1,0 +1,24 @@
+{
+  "name": "opencode-v2-impeccable",
+  "version": "0.1.0",
+  "description": "Runs the official Impeccable design hook automatically while OpenCode edits a documented UI project",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsgo --noEmit",
+    "test": "bun ./test/harness/prepare-skill.ts && vitest run",
+    "test:live": "bun ./test/harness/prepare-skill.ts && node test/live/acceptance.mjs"
+  },
+  "dependencies": {
+    "@opencode/plugin": "2.4.5"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@typescript/native-preview": "^7.0.0-dev",
+    "vitest": "^5.1.2"
+  },
+  "license": "MIT"
+}
