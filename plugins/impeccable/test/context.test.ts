@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { badPage, designDoc, fixture, productDoc, put, scanned } from "./harness/fixture.ts";
@@ -284,6 +284,32 @@ test("labels after separators in a surface brief survive while engine directives
     "Keep the totals visible.\n\n---\n\nEMPTY_STATE: Keep the export button visible.",
   );
   expect(world.context()).not.toContain("SUBAGENT_AUTHORIZATION:");
+});
+
+test("a non-regular surface brief entry does not block a prompt refresh", async () => {
+  await world.useLauncher(
+    scanned,
+    prints(`# DESIGN.md\n\nCalm.\n${resolved('"productPath":null,"designPath":"DESIGN.md"')}`),
+  );
+  await readView();
+  expect(world.context()).toContain("Calm.");
+  const directory = join(world.app, ".impeccable/surfaces");
+  await mkdir(directory, { recursive: true });
+  const pipe = join(directory, "pipe.md");
+  expect(spawnSync("mkfifo", [pipe]).status).toBe(0);
+
+  const refresh = Promise.resolve(world.prompt("msg_pipe"));
+  const outcome = await Promise.race([
+    refresh.then(() => "settled"),
+    new Promise((resolve) => setTimeout(() => resolve("blocked"), 250)),
+  ]);
+  if (outcome === "blocked") {
+    spawnSync("sh", ["-c", `printf x > '${pipe}'`]);
+    await refresh;
+  }
+
+  expect(outcome).toBe("settled");
+  expect(world.context()).toContain("Calm.");
 });
 
 test("directives around the documents never reach the entry", async () => {
