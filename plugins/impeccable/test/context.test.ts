@@ -240,6 +240,23 @@ test("an LF-normalized range read of a CRLF source attaches context", async () =
   expect(world.context()).toContain("Calm and dense.");
 });
 
+test("a lone saved surface brief reaches the entry", async () => {
+  const body = join(world.root, "brief.md");
+  await writeFile(body, "One column, totals pinned.\n");
+  const saved = spawnSync(
+    join(world.root, ".opencode/skills/impeccable/scripts/impeccable"),
+    ["surface-brief", "write", "src/view.html", body],
+    { cwd: world.app, env: { ...process.env, IMPECCABLE_HOOK_DISABLED: "1" }, encoding: "utf8" },
+  );
+  expect(saved.stdout.trim()).toBe(".impeccable/surfaces/src-view-html.md");
+
+  await readView();
+
+  expect(world.context()).toContain("# SURFACE BRIEF (.impeccable/surfaces/src-view-html.md)");
+  expect(world.context()).toContain("One column, totals pinned.");
+  expect(world.context()).toContain("Calm and dense.");
+});
+
 test("directives around the documents never reach the entry", async () => {
   await world.useLauncher(
     scanned,

@@ -54,7 +54,11 @@ export class Engine {
     );
   }
 
-  context(deadline: AbortSignal) {
+  async context(deadline: AbortSignal) {
+    const output = await this.run(deadline, "context", contextEnvironment);
+    // At a monorepo root the engine asks which workspace to use. An explicit target answers that,
+    // but it also makes the engine skip a lone saved surface brief, so it is passed only then.
+    if (!output.startsWith("TARGET_SELECTION_REQUIRED:")) return output;
     return this.run(deadline, "context", contextEnvironment, "", ["--target", "."]);
   }
 
