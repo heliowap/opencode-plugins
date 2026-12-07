@@ -11,6 +11,8 @@ export const OVERRIDES: Record<string, Partial<Omit<Row, "name">>> = {
   "model-policy": { opencode: "2.2.5", test: "bun run test && bun run test:host" },
   // Its host tests run inside `bun run test`; 2.2.7 is the version they were verified on.
   "cold-read": { opencode: "2.2.7" },
+  // The host suite proves the global activation and hook wiring; 2.4.5 is the version it was verified on.
+  impeccable: { opencode: "2.4.5", test: 'bun run test && OPENCODE_BIN="$(command -v opencode)" bun run test:live' },
 }
 
 const root = join(import.meta.dir, "..")

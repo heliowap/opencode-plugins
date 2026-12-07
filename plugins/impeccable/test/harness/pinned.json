@@ -1,0 +1,16 @@
+{
+  "skillVersion": "4.13.2",
+  "archive": "https://github.com/pbakaus/impeccable/releases/download/skill-v4.13.2/universal.zip",
+  "sha256": "92cc0f6b8a7798816a739710bb41dc570ff9e711d0975054f4473cf630020385",
+  "skillPath": ".opencode/skills/impeccable",
+  "otherEngine": {
+    "version": "0.1.38",
+    "releases": "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.38",
+    "sha256": {
+      "impeccable-linux-x64": "bda1a88d9164b87f98b45c7aff8281ce0ba9f486d89e95c5c7ab88f4d619d3ac",
+      "impeccable-linux-arm64": "a998d2df463f5e7d115079d428397778fd46d4ec6c5611aafa6edfc9ca54ea8c",
+      "impeccable-darwin-x64": "91aaa3f2f79c0fc1010aeb0815c1fa982fbc7e733d18de073fb10d781e45b239",
+      "impeccable-darwin-arm64": "89300938f66660d4ecf59eef02463b1ab3d359da1b51258df20d532d0e777a2c"
+    }
+  }
+}
