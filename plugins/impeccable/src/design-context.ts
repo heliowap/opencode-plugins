@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { contextPaths, quotedDocuments } from "./context-output.ts";
 import type { Engine } from "./engine.ts";
@@ -28,6 +28,7 @@ const configInputs = [
   ".impeccable/config.json",
   ".impeccable/config.local.json",
 ];
+const surfaces = ".impeccable/surfaces";
 
 export class DesignContext {
   private readonly current = new Map<string, string>();
@@ -50,6 +51,11 @@ export class DesignContext {
         ),
       ),
       ...configInputs.map((name) => join(this.target, name)),
+      // Which briefs exist decides whether the engine quotes one, so the listing is an input too.
+      ...(await readdir(join(this.target, surfaces)).catch(() => []))
+        .filter((name) => name.endsWith(".md"))
+        .sort()
+        .map((name) => join(this.target, surfaces, name)),
     ];
     const paths = new Set([...candidates, ...this.resolvedInputs]);
     const contents = [...paths].map(async (path) =>

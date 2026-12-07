@@ -16,10 +16,15 @@ export function contextPaths(output: string) {
   if (
     !record(resolved) ||
     !(resolved.productPath === null || typeof resolved.productPath === "string") ||
-    !(resolved.designPath === null || typeof resolved.designPath === "string")
+    !(resolved.designPath === null || typeof resolved.designPath === "string") ||
+    !(resolved.surfaceBriefPath == null || typeof resolved.surfaceBriefPath === "string")
   )
     throw new Error("Unknown Impeccable context fields");
-  return { productPath: resolved.productPath, designPath: resolved.designPath };
+  return {
+    productPath: resolved.productPath,
+    designPath: resolved.designPath,
+    surfaceBriefPath: resolved.surfaceBriefPath ?? null,
+  };
 }
 
 export function quotedDocuments(output: string, sources: ReadonlyMap<string, string>) {
