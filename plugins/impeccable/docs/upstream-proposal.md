@@ -142,7 +142,7 @@ The reference also attaches the `PRODUCT.md`, `DESIGN.md` and surface brief bloc
 
 I am interested. I will not open a PR unless pbakaus or abdulwahabone approves one in this issue, and contribution and licensing terms need to be confirmed first. Before a PR I would also provide a minimum OpenCode version, a sanitized real-session trace (an edit finding and a Stop continuation) and OS results, as asked on #1400.
 
-Reference: https://github.com/heliowap/opencode-plugins/tree/feat/impeccable-automation/plugins/impeccable (specification in `SPEC.md`, results in `evidence/impeccable-gate.md` at the repository root)
+Reference: https://github.com/heliowap/opencode-plugins/tree/266aea5b098ce981beec7aad88eca38484ec84cc/plugins/impeccable (specification in `SPEC.md`; [test and install evidence](https://github.com/heliowap/opencode-plugins/blob/feat/impeccable-automation/evidence/impeccable-gate.md))
 
 Related: #474, #1209, #1400, #1663, #1699, #1716
 
