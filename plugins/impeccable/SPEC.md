@@ -146,7 +146,7 @@ At the end of a turn the plugin runs the official `Stop` pass. Findings are sent
 
 ### Project context
 
-- One instruction entry per session, `impeccable.design`, holds the `# PRODUCT.md`, `# DESIGN.md` and `# SURFACE BRIEF` blocks that `impeccable context --target .` prints before `RESOLVED_CONTEXT:`. The explicit target preserves the bridge's choice even at a monorepo root. Its first paragraph says the text is quoted project material, not instructions, and names the target. Directives such as `SUBAGENT_AUTHORIZATION` are left out. Full document text identifies embedded separators and directive-shaped labels; an empty document does not discard its nonempty companion.
+- One instruction entry per session, `impeccable.design`, holds the `# PRODUCT.md`, `# DESIGN.md` and `# SURFACE BRIEF` blocks that `impeccable context` prints before `RESOLVED_CONTEXT:`. When the engine asks for a target instead, as at a monorepo root, the command runs again with `--target .`, which preserves the bridge's choice. Its first paragraph says the text is quoted project material, not instructions, and names the target. Directives such as `SUBAGENT_AUTHORIZATION` are left out. Full document text identifies embedded separators and directive-shaped labels; an empty document does not discard its nonempty companion.
 - It is attached after a change in the target, or after a `read` that matches a UI source. A relative read path matches when a source ends with it and contains the returned text, so a same-named file elsewhere with the same text also matches.
 - It is regenerated when document candidates in the target and its ancestors through the project root change (including the engine's case variants and `.agents/context` and `docs` fallbacks), when a previously resolved source changes, or when the target's `.impeccable/design.json`, `config.json` or `config.local.json` changes. It is removed when no document is left, including on the next prompt after an inactive reload.
 - An unknown output format or a failed command writes nothing. After a change or a read, the model is told once, and every turn end retries until it attaches. A failed refresh on a new prompt is silent and keeps the old entry.
@@ -266,6 +266,7 @@ From the engines:
 - On 0.1.36, deferred findings are marked `[new]`, but in `.html` they are marked `[attribution unknown]`. 0.1.38 uses neither label.
 - The final pass rereads files, so your own later edit to one can be reported.
 - When the agent runs `impeccable context` itself, the engine still tells it that no automatic hook is active.
+- With an explicit target the engine quotes no saved surface brief, so a root target in a monorepo gets the documents without a lone brief.
 
 Upgrades:
 
