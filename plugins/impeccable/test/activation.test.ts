@@ -43,14 +43,14 @@ test.each([
     () => rm(join(world.root, ".opencode/skills/impeccable"), { recursive: true }),
     () => symlink(officialSkill, join(world.root, ".opencode/skills/impeccable"), "dir"),
   ],
-])("with %s it registers nothing, runs nothing and says nothing", async (_, remove, restore) => {
+])("with %s it runs no engine and says nothing", async (reason, remove, restore) => {
   const said = consoleCalls();
   await remove();
   await world.reload();
 
   await work();
 
-  expect(world.registered).toEqual([]);
+  expect(world.registered).toEqual(reason === "no document" ? ["session prompt"] : []);
   expect(world.subscriptions).toBe(0);
   expect(world.admissions).toEqual([]);
   expect(world.context()).toBeUndefined();

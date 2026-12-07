@@ -164,6 +164,61 @@ const scenarios = {
     notes: (run) => [`MANUAL_DETECTOR_REQUIRED visible: ${Boolean(run.sees("MANUAL_DETECTOR"))}`],
   },
 
+  "root-context": {
+    prepare: (repo) => {
+      fs.unlinkSync(path.join(repo, "apps/web/PRODUCT.md"));
+      fs.unlinkSync(path.join(repo, "apps/web/DESIGN.md"));
+    },
+    script: [read("apps/web/src/existing.html"), say("Done.")],
+    checks: (run) => [
+      check("root-only documents reach the model", run.sees(DECOY)),
+      check("the selected target remains the root", run.sees("material from the project root,")),
+      check("no context failure notice", !run.sees("Could not generate the project context")),
+    ],
+  },
+
+  "empty-context": {
+    prepare: (repo) => put(repo, "apps/web/PRODUCT.md", ""),
+    script: [read("apps/web/src/existing.html"), say("Done.")],
+    checks: (run) => [
+      check("the nonempty companion reaches the model", run.sees(DESIGN)),
+      check("root product is not substituted for the empty file", !run.sees(DECOY)),
+      check("no context failure notice", !run.sees("Could not generate the project context")),
+    ],
+  },
+
+  "labeled-context": {
+    prepare: (repo) => put(repo, "apps/web/DESIGN.md", `${designDoc(DESIGN)}\n---\n\nBRAND_VOICE: concise and warm.\n`),
+    script: [read("apps/web/src/existing.html"), say("Done.")],
+    checks: (run) => [
+      check("the document's label survives its separator", run.sees("BRAND_VOICE: concise and warm.")),
+      check("genuine engine directives stay out", !run.sees("SUBAGENT_AUTHORIZATION:")),
+    ],
+  },
+
+  "crlf-context": {
+    prepare: (repo) => put(repo, "apps/web/src/existing.html", "<main>\r\n  <p>CRLF-RANGE</p>\r\n</main>\r\n"),
+    script: [{ tool: "read", input: { path: "apps/web/src/existing.html", limit: 2 } }, say("Done.")],
+    checks: (run) => [
+      check("the multiline range read ran", run.text(2).includes("CRLF-RANGE")),
+      check("range reads attach project context", run.sees(PRODUCT) && run.sees(DESIGN)),
+    ],
+  },
+
+  "reload-context": {
+    flags: "full_codemode",
+    reloadWithoutDocuments: true,
+    script: [
+      { tool: "execute", input: { code: 'await tools.read({path: "apps/web/src/existing.html"}); return "ok";' } },
+      say("Done."),
+      say("Continued."),
+    ],
+    checks: (_, __, { beforeEntries, entries }) => [
+      check("context was attached before reload", beforeEntries.some((entry) => entry.key === "impeccable.design" && entry.value.includes(DESIGN))),
+      check("the resumed session no longer has deleted context", !entries.some((entry) => entry.key === "impeccable.design")),
+    ],
+  },
+
   // A single-package project with its documents at the root, using a globally installed skill.
   standalone: {
     layout: "standalone",
@@ -482,6 +537,7 @@ function installPlugin(dir, config, env, scenario) {
 function sessionFixture(dir, config, env, scenario, settings) {
   const repo = path.join(dir, "repo");
   appFixture(repo, config.skill, scenario.layout);
+  scenario.prepare?.(repo);
   const project = installPlugin(dir, config, env, scenario);
   put(repo, ".opencode/plugins/witness.js", fs.readFileSync(path.join(here, "witness.js"), "utf8"));
   put(repo, "opencode.json", JSON.stringify({ ...settings, ...project }));
@@ -711,7 +767,7 @@ async function claudeRoute(config, scenario, dir, env) {
     return text ? JSON.parse(text) : undefined;
   };
 
-  const stored = { history: [], entries: [] };
+  const stored = { history: [], entries: [], beforeEntries: [] };
   let completed;
   try {
     const where = `location%5Bdirectory%5D=${encodeURIComponent(repo)}`;
@@ -737,6 +793,18 @@ async function claudeRoute(config, scenario, dir, env) {
     ).data.id;
     await api("POST", `/api/session/${session}/prompt`, { text: PROMPT });
     await api("POST", `/api/experimental/session/${session}/wait`);
+    if (scenario.reloadWithoutDocuments) {
+      stored.beforeEntries = (
+        await api("GET", `/api/experimental/session/${session}/instructions/entries`)
+      ).data;
+      fs.unlinkSync(path.join(repo, "apps/web/PRODUCT.md"));
+      fs.unlinkSync(path.join(repo, "apps/web/DESIGN.md"));
+      fs.unlinkSync(path.join(repo, "PRODUCT.md"));
+      fs.unlinkSync(path.join(repo, "DESIGN.md"));
+      await api("POST", "/api/location/reload");
+      await api("POST", `/api/session/${session}/prompt`, { text: "Continue after reload." });
+      await api("POST", `/api/experimental/session/${session}/wait`);
+    }
     stored.history = (await api("GET", `/api/session/${session}/message?order=asc`)).data;
     stored.entries = (
       await api("GET", `/api/experimental/session/${session}/instructions/entries`)

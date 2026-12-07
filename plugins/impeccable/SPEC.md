@@ -34,7 +34,7 @@ Resolution = ready(project root, target directory, official skill directory, lau
            | inactive(reason)
 ```
 
-An inactive plugin registers no hook, starts no process, writes nothing and never fails setup. Activation is resolved at plugin setup. OpenCode watches configuration changes; use `/reload` to force setup again after changing documents, workspaces or skill locations.
+An inactive plugin starts no process and never fails setup. It registers no hook and writes nothing, except when no activation document remains: a prompt hook removes only its own `impeccable.design` instruction entry from each session as it is used or resumed. Other inactive reasons preserve existing entries. Activation is resolved at plugin setup. OpenCode watches configuration changes; use `/reload` to force setup again after changing documents, workspaces or skill locations.
 
 The **project root** is OpenCode's project directory for the Location: the version-control worktree, or the Location itself outside version control. All paths are compared after resolving links.
 
@@ -146,9 +146,9 @@ At the end of a turn the plugin runs the official `Stop` pass. Findings are sent
 
 ### Project context
 
-- One instruction entry per session, `impeccable.design`, holds the `# PRODUCT.md`, `# DESIGN.md` and `# SURFACE BRIEF` blocks that `impeccable context` prints before `RESOLVED_CONTEXT:`. Its first paragraph says the text is quoted project material, not instructions, and names the target. Directives such as `SUBAGENT_AUTHORIZATION` are left out.
+- One instruction entry per session, `impeccable.design`, holds the `# PRODUCT.md`, `# DESIGN.md` and `# SURFACE BRIEF` blocks that `impeccable context --target .` prints before `RESOLVED_CONTEXT:`. The explicit target preserves the bridge's choice even at a monorepo root. Its first paragraph says the text is quoted project material, not instructions, and names the target. Directives such as `SUBAGENT_AUTHORIZATION` are left out. Full document text identifies embedded separators and directive-shaped labels; an empty document does not discard its nonempty companion.
 - It is attached after a change in the target, or after a `read` that matches a UI source. A relative read path matches when a source ends with it and contains the returned text, so a same-named file elsewhere with the same text also matches.
-- It is regenerated when `PRODUCT.md`, `DESIGN.md`, or the target's `.impeccable/design.json`, `config.json` or `config.local.json` change, and removed when no document is left.
+- It is regenerated when document candidates in the target and its ancestors through the project root change (including the engine's case variants and `.agents/context` and `docs` fallbacks), when a previously resolved source changes, or when the target's `.impeccable/design.json`, `config.json` or `config.local.json` changes. It is removed when no document is left, including on the next prompt after an inactive reload.
 - An unknown output format or a failed command writes nothing. After a change or a read, the model is told once, and every turn end retries until it attaches. A failed refresh on a new prompt is silent and keeps the old entry.
 
 ## Timing, concurrency and cancellation
@@ -230,6 +230,9 @@ Both test commands first download, into the ignored `.cache/`, the skill release
 | `bounded` | No second continuation |
 | `clean`, `readonly` | Silence |
 | `context` | The workspace's documents, not the root's, reach the model |
+| `root-context`, `empty-context`, `labeled-context` | Root-only monorepo documents, an empty companion, and document labels after separators |
+| `crlf-context` | A line-limited CRLF source read attaches context |
+| `reload-context` | Deleting the final documents, reloading, and prompting the same session removes the owned entry |
 | `standalone` | Root target with a global skill |
 | `unrelated`, `ambiguous` | Inactive: nothing runs; the ambiguous reason is printed |
 | `chosen` | `targetDirectory` from the project's configuration, over a plain global entry |

@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { quotedDocuments } from "./context-output.ts";
+import { join, resolve } from "node:path";
+import { contextPaths, quotedDocuments } from "./context-output.ts";
 import type { Engine } from "./engine.ts";
-import { documents } from "./resolution.ts";
+import { documents, upward } from "./resolution.ts";
 
 export type Entries = {
   list(input: { sessionID: string }): Promise<ReadonlyArray<{ readonly key: string }>>;
@@ -12,8 +12,18 @@ export type Entries = {
 };
 
 const key = "impeccable.design";
-const inputs = [
-  ...documents,
+
+export async function clearDesignContext(entries: Entries, sessionID: string) {
+  if ((await entries.list({ sessionID })).some((entry) => entry.key === key))
+    await entries.remove({ sessionID, key });
+}
+
+const inputs = documents.flatMap((name) => [
+  name,
+  name[0] + name.slice(1).toLowerCase(),
+  name.toLowerCase(),
+]);
+const configInputs = [
   ".impeccable/design.json",
   ".impeccable/config.json",
   ".impeccable/config.local.json",
@@ -21,18 +31,29 @@ const inputs = [
 
 export class DesignContext {
   private readonly current = new Map<string, string>();
+  private readonly resolvedInputs = new Set<string>();
 
   constructor(
     private readonly target: string,
     private readonly label: string,
     private readonly engine: Engine,
     private readonly entries: Entries,
+    private readonly projectRoot: string,
   ) {}
 
   async inputsHash() {
     const hash = createHash("sha256");
-    const contents = inputs.map((name) =>
-      readFile(join(this.target, name), "utf8").catch(() => ""),
+    const candidates = [
+      ...upward(this.target, this.projectRoot).flatMap((directory) =>
+        ["", ".agents/context", "docs"].flatMap((folder) =>
+          inputs.map((name) => join(directory, folder, name)),
+        ),
+      ),
+      ...configInputs.map((name) => join(this.target, name)),
+    ];
+    const paths = new Set([...candidates, ...this.resolvedInputs]);
+    const contents = [...paths].map(async (path) =>
+      JSON.stringify([path, await readFile(path, "utf8").catch(() => null)]),
     );
     for (const content of await Promise.all(contents)) hash.update(`${content.length}:${content}`);
     return hash.digest("hex");
@@ -42,10 +63,18 @@ export class DesignContext {
     try {
       const hash = await this.inputsHash();
       if (this.current.get(sessionID) === hash) return true;
-      const quoted = quotedDocuments(await this.engine.context(deadline));
+      const output = await this.engine.context(deadline);
+      const paths = Object.values(contextPaths(output)).filter((path) => path !== null);
+      const sources = new Map(
+        await Promise.all(paths.map(async (path) =>
+          [path, await readFile(resolve(this.target, path), "utf8")] as const,
+        )),
+      );
+      for (const path of paths) this.resolvedInputs.add(resolve(this.target, path));
+      const quoted = quotedDocuments(output, sources);
       deadline.throwIfAborted();
       if (quoted) await this.entries.put({ sessionID, key, value: `${this.label}\n\n${quoted}` });
-      else if (await this.has(sessionID)) await this.entries.remove({ sessionID, key });
+      else await clearDesignContext(this.entries, sessionID);
       this.current.set(sessionID, hash);
       return true;
     } catch {

@@ -55,7 +55,7 @@ export class Engine {
   }
 
   context(deadline: AbortSignal) {
-    return this.run(deadline, "context", contextEnvironment);
+    return this.run(deadline, "context", contextEnvironment, "", ["--target", "."]);
   }
 
   /**
@@ -94,10 +94,11 @@ export class Engine {
     verb: string,
     environment: Record<string, string>,
     input = "",
+    args: string[] = [],
   ) {
     const signal = AbortSignal.any([deadline, this.closed.signal]);
     const run = this.queue.then(() =>
-      launch(this.launcher, verb, { cwd: this.target, environment, input, signal }),
+      launch(this.launcher, verb, { cwd: this.target, environment, input, signal }, args),
     );
     this.queue = run.catch(() => {});
     return Promise.race([run, aborted(signal)]);
@@ -128,9 +129,14 @@ type Launch = {
   signal: AbortSignal;
 };
 
-function launch(launcher: string, verb: string, { cwd, environment, input, signal }: Launch) {
+function launch(
+  launcher: string,
+  verb: string,
+  { cwd, environment, input, signal }: Launch,
+  args: string[] = [],
+) {
   signal.throwIfAborted();
-  const child = spawn(launcher, [verb], {
+  const child = spawn(launcher, [verb, ...args], {
     cwd,
     env: { ...process.env, ...environment },
     detached: true,

@@ -57,7 +57,9 @@ export function changes(before: Snapshot, after: Snapshot): Change[] {
 export function cameFrom(files: Snapshot, named: string, exact: string | undefined, text: string) {
   const tail = `/${named.replace(/^(?:\.\.\/)+/, "")}`;
   return [...files].some(
-    ([path, content]) => (exact ? path === exact : path.endsWith(tail)) && content.includes(text),
+    ([path, content]) =>
+      (exact ? path === exact : path.endsWith(tail)) &&
+      (content.includes(text) || content.replaceAll("\r\n", "\n").includes(text)),
   );
 }
 
