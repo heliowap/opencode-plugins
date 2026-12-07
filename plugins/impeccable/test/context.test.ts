@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "vitest";
@@ -240,21 +241,49 @@ test("an LF-normalized range read of a CRLF source attaches context", async () =
   expect(world.context()).toContain("Calm and dense.");
 });
 
-test("a lone saved surface brief reaches the entry", async () => {
+function saveBrief(text: string) {
   const body = join(world.root, "brief.md");
-  await writeFile(body, "One column, totals pinned.\n");
-  const saved = spawnSync(
+  writeFileSync(body, text);
+  return spawnSync(
     join(world.root, ".opencode/skills/impeccable/scripts/impeccable"),
     ["surface-brief", "write", "src/view.html", body],
     { cwd: world.app, env: { ...process.env, IMPECCABLE_HOOK_DISABLED: "1" }, encoding: "utf8" },
-  );
-  expect(saved.stdout.trim()).toBe(".impeccable/surfaces/src-view-html.md");
+  ).stdout.trim();
+}
+
+test("a lone saved surface brief reaches the entry", async () => {
+  expect(saveBrief("One column, totals pinned.\n")).toBe(".impeccable/surfaces/src-view-html.md");
 
   await readView();
 
   expect(world.context()).toContain("# SURFACE BRIEF (.impeccable/surfaces/src-view-html.md)");
   expect(world.context()).toContain("One column, totals pinned.");
   expect(world.context()).toContain("Calm and dense.");
+});
+
+test("a surface brief saved or edited after attachment reaches the next prompt", async () => {
+  await readView();
+  expect(world.context()).toContain("Calm and dense.");
+
+  saveBrief("BRIEF-FIRST\n");
+  await world.prompt("msg_two");
+  expect(world.context()).toContain("BRIEF-FIRST");
+
+  saveBrief("BRIEF-SECOND\n");
+  await world.prompt("msg_three");
+  expect(world.context()).toContain("BRIEF-SECOND");
+  expect(world.context()).not.toContain("BRIEF-FIRST");
+});
+
+test("labels after separators in a surface brief survive while engine directives stay out", async () => {
+  saveBrief("Keep the totals visible.\n\n---\n\nEMPTY_STATE: Keep the export button visible.\n");
+
+  await readView();
+
+  expect(world.context()).toContain(
+    "Keep the totals visible.\n\n---\n\nEMPTY_STATE: Keep the export button visible.",
+  );
+  expect(world.context()).not.toContain("SUBAGENT_AUTHORIZATION:");
 });
 
 test("directives around the documents never reach the entry", async () => {
