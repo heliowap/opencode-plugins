@@ -2,12 +2,14 @@
 
 Formerly `heliowap/opencode-v2-tps-meter`.
 
-OpenCode 2 CLI plugin that shows a tokens-per-second meter in the prompt footer.
+OpenCode 2 plugin that shows a tokens-per-second meter in the CLI prompt footer and the Desktop session header. The Desktop version targets OpenCode 2.5.1.
 
-- While the model streams, the footer shows a live estimate such as `~42 tok/s`. It counts streamed text, reasoning, and tool-input characters at four characters per token, averaged since the first streamed character of the step.
-- When a step ends, the footer switches to the exact value, such as `104.8 tok/s`: the provider's output plus reasoning tokens of every step since the prompt started, divided by the summed time from each step's request dispatch to the end of its stream. In a turn with tool calls this is a running average across steps. It is the same formula as OpenCode's built-in `session.tps` footer, so the final value matches the turn's assistant footer.
+- While the model streams, the meter shows a live estimate such as `~42 tok/s`. It counts streamed text, reasoning, and tool-input characters at four characters per token, averaged since the first streamed character of the step.
+- When a step ends, both views report an exact rate such as `104.8 tok/s`. The meter divides the provider's output plus reasoning tokens across the turn's steps by the summed time from each step's request dispatch to the end of its stream. OpenCode's own assistant footer can start timing at the first token, so its value can differ.
 
 The live estimate only sees what the provider streams. Models that think without streaming their reasoning, or stream a summary of it, show a live value well below the exact one.
+
+Desktop measures the events it receives from open sessions, including sessions on a connected remote server. It hides the meter when there is no reading or the header needs more room for the title.
 
 ## Install
 
@@ -19,14 +21,17 @@ Add the package to `plugins` in `~/.config/opencode/opencode.jsonc`:
 }
 ```
 
-Restart OpenCode.
+The same package enables both views. To turn off only the Desktop meter, use **Settings > Extensions > Plugins**.
 
 ## Development
 
 ```sh
 bun install
-bun test
 bun run typecheck
+bun run build:gui
+bun run test
 ```
+
+Include the rebuilt `dist/gui-experimental.cjs` with any GUI changes. Git subdirectory installs use this prebuilt bundle.
 
 See [CODING_STANDARDS.md](CODING_STANDARDS.md).

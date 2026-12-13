@@ -1,20 +1,23 @@
 {
   "name": "opencode-v2-tps-meter",
   "version": "0.1.0",
-  "description": "OpenCode 2 CLI plugin that shows a live tokens-per-second meter in the prompt footer",
+  "description": "OpenCode 2 plugin that shows live tokens per second in the CLI and Desktop",
   "type": "module",
   "private": true,
   "exports": {
     ".": "./index.ts",
     "./server": "./index.ts",
-    "./tui": "./tui.tsx"
+    "./tui": "./tui.tsx",
+    "./gui-experimental": "./dist/gui-experimental.cjs"
   },
   "scripts": {
-    "test": "bun test",
+    "build:gui": "vite build",
+    "test": "bun test && bun run test:gui",
+    "test:gui": "bun test --conditions=browser ./host/gui.test.ts",
     "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
-    "@opencode/plugin": "2.0.24"
+    "@opencode/plugin": "2.5.1"
   },
   "peerDependencies": {
     "@opentui/core": ">=0.5.14",
@@ -22,12 +25,15 @@
     "solid-js": ">=1.9.0"
   },
   "devDependencies": {
-    "@opencode/theme": "2.0.24",
-    "@opentui/core": "0.5.14",
-    "@opentui/solid": "0.5.14",
+    "@opencode/theme": "2.5.1",
+    "@opentui/core": "0.9.13",
+    "@opentui/solid": "0.9.13",
     "@types/bun": "latest",
     "@typescript/native-preview": "^7.0.0-dev",
-    "solid-js": "1.9.15"
+    "happy-dom": "21.0.4",
+    "solid-js": "1.9.17",
+    "vite": "7.3.7",
+    "vite-plugin-solid": "2.11.10"
   },
   "license": "MIT"
 }

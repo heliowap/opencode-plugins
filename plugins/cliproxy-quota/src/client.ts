@@ -1,4 +1,4 @@
-import { mergeAccounts, parseCredentials, parseProbe, probeTargets, type Account, type QuotaResult } from "./quota.ts"
+import { DEFAULT_INTERVAL_MS, mergeAccounts, parseCredentials, parseProbe, probeTargets, type Account, type QuotaResult } from "./quota.ts"
 
 export type Settings = { readonly baseURL: string; readonly managementKey: string }
 
@@ -9,7 +9,6 @@ type ManagementEntry = { readonly retryAt: number; readonly error: string }
 export type ProbeMemory = Map<string, ProbeEntry>
 
 const DEFAULT_URL = "http://127.0.0.1:8317"
-const DEFAULT_INTERVAL_MS = 60_000
 const MIN_INTERVAL_MS = 10_000
 
 // Anthropic allows a few oauth/usage requests per token every few minutes and answers 429 with Retry-After: 0.
@@ -106,12 +105,13 @@ export function resolveSettings(
   }
 }
 
-async function management(settings: Settings, path: string, body?: object, now = Date.now()) {
+export async function management(settings: Settings, path: string, body?: object, now = Date.now(), signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(10_000)
   const response = await fetch(`${settings.baseURL}${path}`, {
     method: body ? "POST" : "GET",
     headers: { "X-Management-Key": settings.managementKey, ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(10_000),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   }).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))))
   if (response instanceof Error) return { ok: false as const, error: response.message, retryAfterMs: undefined }
   const json: unknown = await response.json().catch(() => undefined)
@@ -123,7 +123,7 @@ async function management(settings: Settings, path: string, body?: object, now =
   return { ok: true as const, body: json }
 }
 
-async function upstreamBody(value: unknown): Promise<unknown> {
+export async function upstreamBody(value: unknown): Promise<unknown> {
   if (typeof value !== "object" || value === null || !("status_code" in value) || !("body" in value)) return undefined
   if (value.status_code !== 200 || typeof value.body !== "string") return undefined
   return new Response(value.body).json().catch(() => undefined)

@@ -101,11 +101,11 @@ describe("ci-matrix", () => {
     }
   })
 
-  test("overrides keep parity with the old per-repo CI", async () => {
+  test("overrides preserve plugin-specific CI checks", async () => {
     const r = await run(["--all"])
     const by = Object.fromEntries(r.rows.map((row) => [row.name, row]))
     expect(by.goal).toMatchObject({ bun: "1.4.0", test: "bun test --coverage" })
-    expect(by["cliproxy-quota"]).toMatchObject({ bun: "1.4.0", test: "bun test && bun script/check-tests.ts" })
+    expect(by["cliproxy-quota"]).toMatchObject({ bun: "1.4.0", test: "bun run test && bun script/check-tests.ts" })
     expect(by["protect-agents-md"]).toMatchObject({ runner: "macos-latest", opencode: "2.0.32", bun: "1.4.3" })
   })
 

@@ -3,7 +3,7 @@ export type WindowKind = "5h" | "day" | "week" | "month" | "fable"
 export type Window = {
   readonly kind: WindowKind
   readonly usedPercent: number
-  readonly resetAt: number | undefined
+  readonly resetAt?: number | undefined
 }
 
 export type ApiCall = {
@@ -47,6 +47,10 @@ export type NativePlan = { readonly kind: "call"; readonly token: string; readon
 export type NativeID = keyof typeof NATIVE_SOURCES
 
 export type QuotaSource = "proxy" | NativeID
+
+export const DEFAULT_INTERVAL_MS = 60_000
+export const CHATGPT_USAGE_URL = "https://chatgpt.com/settings/usage"
+export const CHATGPT_USAGE_HINT = `Manage ChatGPT token sharing usage at ${CHATGPT_USAGE_URL}`
 
 type Signals = Readonly<Record<string, string>>
 
@@ -249,7 +253,7 @@ export const NATIVE_SOURCES = {
       if (credential.type !== "oauth") return undefined
       // SIWC grants target the public API, not Codex's backend; OpenAI documents usage settings instead of a quota API.
       if (credential.methodID === "chatgpt-token-sharing")
-        return { kind: "hint", message: "Manage ChatGPT token sharing usage at https://chatgpt.com/settings/usage" }
+        return { kind: "hint", message: CHATGPT_USAGE_HINT }
       if (!credential.access || !["chatgpt-browser", "chatgpt-headless"].includes(credential.methodID ?? "")) return undefined
       const account = credential.metadata?.accountID
       return { kind: "call", token: credential.access, call: codexUsageCall(typeof account === "string" ? account : undefined) }
@@ -385,14 +389,22 @@ function renew(window: Window, now: number): Window {
   return window.resetAt !== undefined && window.resetAt <= now ? { kind: window.kind, usedPercent: 0, resetAt: undefined } : window
 }
 
-const GO_WINDOWS: Readonly<Record<string, WindowKind>> = { rolling: "5h", weekly: "week", monthly: "month" }
+const GO_WINDOWS = [["rolling", "5h"], ["weekly", "week"], ["monthly", "month"]] as const
+type GoMeter = { readonly percent: number; readonly limited: boolean; readonly resetsAt: number }
+
+export function consoleGoWindows(go: Readonly<Record<(typeof GO_WINDOWS)[number][0], GoMeter>>, now: number): Window[] {
+  return GO_WINDOWS.map(([name, kind]) => {
+    const meter = go[name]
+    return renew({ kind, usedPercent: meter.limited ? 100 : meter.percent, resetAt: meter.resetsAt }, now)
+  })
+}
 
 // The route is undocumented; the historical subscription code computed `percent` as consumed usage and set it to
 // 100 once rate-limited, so a limited window without a number is treated as saturated. Other windows drop.
 function readGoUsage(body: unknown): Window[] {
   const usage = isRecord(body) && isRecord(body.usage) ? body.usage : undefined
   if (!usage) return []
-  return Object.entries(GO_WINDOWS).flatMap(([name, kind]) => {
+  return GO_WINDOWS.flatMap(([name, kind]) => {
     const window = usage[name]
     if (!isRecord(window)) return []
     const usedPercent = number(scalar(window.percent)) ?? (window.status === "rate-limited" ? 100 : undefined)
