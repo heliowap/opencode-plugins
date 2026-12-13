@@ -7,14 +7,14 @@ Every OpenCode plugin from `heliowap`, one per directory under `plugins/`. Insta
 | Directory | Plugin ids | Description |
 | --- | --- | --- |
 | `base-check` | `base-check` | Tells an OpenCode session how stale its git base is, before the first prompt runs, without touching the working tree |
-| `cliproxy-quota` | `cliproxy.quota.server`, `cliproxy.quota`, `cliproxy.quota.refresh` | Shows CLIProxyAPI 5-hour and weekly quota usage in the prompt footer and sidebar |
+| `cliproxy-quota` | `cliproxy.quota.server`, `cliproxy.quota`, `cliproxy.quota.refresh` | Shows CLIProxyAPI and native account quota in the terminal and Desktop |
 | `cold-read` | `cold-read` | Makes agents ask the user self-contained questions: rejects terse questions once with a cold-read checklist |
 | `goal` | `goal`, `goal.status`, `goal.controls` | Codex-style `/goal`: a persistent, audited objective that keeps a session working across turns |
 | `impeccable` | `allcont.impeccable` | Runs the official Impeccable design hook automatically while OpenCode edits a documented UI project |
 | `model-policy` | `model-policy` | Enforces the model route of delegated subagent work. Absorbs the former `heliowap/opencode-v2-model-routes`, which restricted OpenAI and Anthropic models in the catalog to approved providers. |
 | `protect-agents-md` | `protect-agents-md` | Denies agent edits to the global `AGENTS.md` until the user approves them |
 | `redact-secrets` | `redact-secrets` | Masks secrets in tool results and errors |
-| `tps-meter` | `tps.meter.server`, `tps.meter` | Shows a live tokens-per-second meter in the prompt footer |
+| `tps-meter` | `tps.meter.server`, `tps.meter` | Shows live tokens per second in the terminal and Desktop |
 | `unpushed-work` | `local.unpushed-work` | After each successful turn, reports uncommitted and unpushed work across local repositories |
 
 Imported from the former `heliowap/opencode-v2-*` repositories, since deleted; the name-to-SHA map lives in `evidence/subtree-imports.tsv`.
@@ -55,6 +55,10 @@ Or list the specs in your OpenCode config:
   ]
 }
 ```
+
+For OpenCode Desktop 2.5.1, add [cliproxy-quota](plugins/cliproxy-quota/README.md) or
+[tps-meter](plugins/tps-meter/README.md) to the global `opencode.jsonc` on the computer
+running the app. Each package includes its Desktop interface.
 
 ## Development
 
