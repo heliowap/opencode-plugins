@@ -175,6 +175,13 @@ try {
   await reply()
   assert.equal(show()?.label, "5h 58% · wk 14% left")
 
+  const missing = Promise.withResolvers<SelectedQuota>()
+  nextReply = missing.promise
+  setModel({ providerID: "unrelated", modelID: "codex/example" })
+  missing.reject({ type: "rpc.unavailable", message: "Quota RPC not installed" })
+  await Bun.sleep(0)
+  assert.equal(show(), undefined, "a session server without the quota RPC does not show a quota pill")
+
   setModel({ providerID: "openai", modelID: "gpt-5.3" })
   await reply()
   assert.equal(show()?.label, "ChatGPT usage")
@@ -296,10 +303,11 @@ async function startQuotaServer() {
     },
   })
   const registered: { spec?: typeof QuotaRpc; selected?: Handler; listResets?: ListResets; redeemReset?: RedeemReset } = {}
+  process.env.CLIPROXY_URL = proxy.url.origin
   const proxied = `${proxy.url.origin}/v1`
   const direct = "https://upstream.example.invalid/v1"
   const context = {
-    options: { baseURL: proxy.url.origin },
+    options: {},
     integration: {
       connection: {
         active: async (integration: string) => integration === "openai" ? { type: "credential", method: "oauth" } : undefined,

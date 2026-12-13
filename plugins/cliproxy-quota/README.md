@@ -52,7 +52,7 @@ For Desktop, list the same package in the desktop app’s global `opencode.json(
 
 Connect OpenAI on the server running the session for native OpenAI quota. On Desktop, sign in to OpenCode Console with an eligible workspace for Go quota. A separate Go API-key connection continues to work where OpenCode exposes one.
 
-For Desktop CLIProxyAPI quota, set `CLIPROXY_MANAGEMENT_KEY` in the environment of the OpenCode server running the session. For remote sessions that means the remote service’s environment; for local sessions it means the app’s background server environment. Desktop supplies the options in `opencode.json(c)` to the GUI SDK, so keep the key out of those options.
+For Desktop CLIProxyAPI quota, set `CLIPROXY_MANAGEMENT_KEY` and, if the proxy uses a non-default address, `CLIPROXY_URL` in the environment of the OpenCode server running the session. For remote sessions that means the remote service’s environment; for local sessions it means the app’s background server environment. Desktop uses neither `managementKey` nor `baseURL` from plugin options, so a project cannot change where the server sends its key.
 
 For terminal CLIProxyAPI quota, export the key in the shell where you start `opencode`, for example in `~/.zshrc`:
 
@@ -74,11 +74,11 @@ Changes in a local checkout do not update a plugin installed from GitHub.
 
 ## Configure
 
-The plugin reads these settings, in order: plugin options, then environment variables, then defaults.
+The terminal plugin reads options first, then environment variables, then defaults. Desktop uses the session server’s environment and defaults for the proxy address and key.
 
 | Option | Environment | Default | Meaning |
 | --- | --- | --- | --- |
-| `baseURL` | `CLIPROXY_URL` | `http://127.0.0.1:8317` | CLIProxyAPI address, without `/v1`. |
+| `baseURL` (terminal only) | `CLIPROXY_URL` | `http://127.0.0.1:8317` | CLIProxyAPI address, without `/v1`. Use the final address; management requests do not follow redirects. |
 | `managementKey` (terminal only) | `CLIPROXY_MANAGEMENT_KEY` | none | Management key. Required for proxy quota. Desktop uses only the server environment variable. |
 | `intervalSeconds` | none | `60` | Refresh interval. The minimum is 10. |
 | `providers` | none | `[]` | OpenCode provider IDs to treat as CLIProxyAPI. |
@@ -97,7 +97,7 @@ Pass non-secret options with the object form. Use `opencode.json(c)` on each ses
   "plugins": [
     {
       "package": "github:heliowap/opencode-plugins#main::path:plugins/cliproxy-quota",
-      "options": { "baseURL": "http://127.0.0.1:8317", "intervalSeconds": 30 }
+      "options": { "intervalSeconds": 30 }
     }
   ]
 }

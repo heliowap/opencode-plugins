@@ -8,8 +8,8 @@ import { QuotaRpc, type DesktopQuota } from "./rpc.ts"
 export default Plugin.define({
   id: "cliproxy.quota.server",
   async setup(context) {
-    // Desktop receives plugin options. Read the management key only from the server environment.
-    const settings = resolveSettings({ ...context.options, managementKey: undefined }, process.env)
+    // Location-specific plugin options cannot choose where the server sends its management key.
+    const settings = resolveSettings({ ...context.options, baseURL: undefined, managementKey: undefined }, process.env)
     const memory: ProbeMemory = new Map()
     let proxyAccounts: readonly Account[] = []
 
