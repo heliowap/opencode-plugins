@@ -111,6 +111,7 @@ export async function management(settings: Settings, path: string, body?: object
     method: body ? "POST" : "GET",
     headers: { "X-Management-Key": settings.managementKey, ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
+    redirect: "error",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   }).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))))
   if (response instanceof Error) return { ok: false as const, error: response.message, retryAfterMs: undefined }

@@ -73,6 +73,13 @@ export default Plugin.define({
           const location = selection.location
           const abort = AbortSignal.any([signal, ctx.signal, AbortSignal.timeout(25_000)])
           const reply = await selection.session.server.client.rpc(QuotaRpc).selected(selection.model, { location, signal: abort })
+            .catch((error: unknown): SelectedQuota => {
+              if (typeof error === "object" && error !== null && "type" in error &&
+                (error.type === "rpc.unavailable" || error.type === "rpc.method_not_found")) {
+                return { intervalMs: DEFAULT_INTERVAL_MS }
+              }
+              throw error
+            })
           if (!reply.consoleGo) return reply
 
           abort.throwIfAborted()

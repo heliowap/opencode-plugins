@@ -105,6 +105,11 @@ jobs:
         run: npm i -g @opencode/cli@${{ matrix.opencode }}
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
+      - name: Verify the shipped Desktop bundle
+        if: matrix.name == 'cliproxy-quota' || matrix.name == 'tps-meter'
+        run: |
+          bun run build:gui
+          git diff --exit-code -- dist/gui-experimental.cjs
       - if: matrix.test != ''
         run: ${{ matrix.test }}
 
