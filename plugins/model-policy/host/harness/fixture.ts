@@ -23,7 +23,7 @@ export type Reply =
   | { readonly text: string; readonly delayMs?: number }
   | { readonly tool: string; readonly args: Record<string, unknown> }
   | { readonly tools: ReadonlyArray<{ readonly tool: string; readonly args: Record<string, unknown> }> }
-  | { readonly status: number; readonly error: string; readonly delayMs?: number }
+  | { readonly status: number; readonly error: string; readonly waitFor?: Promise<void> }
   | { readonly malformed: true }
 
 export type Script = (call: Call) => Reply
@@ -101,6 +101,7 @@ export const startFixture = (script: Script): Fixture => {
       calls.push(call)
       const reply: Reply = isTitleRequest(call.request) ? { text: "Fixture title" } : fixture.script(call)
       if ("delayMs" in reply && reply.delayMs) await Bun.sleep(reply.delayMs)
+      if ("waitFor" in reply) await reply.waitFor
       if ("status" in reply) return Response.json({ error: { message: reply.error, type: "fixture_error" } }, { status: reply.status })
       if ("malformed" in reply) return new Response("data: {not json\n\n", { headers: { "content-type": "text/event-stream" } })
       const n = calls.length

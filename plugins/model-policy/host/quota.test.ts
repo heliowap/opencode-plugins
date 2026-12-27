@@ -119,11 +119,12 @@ describe("a Haiku child that started before Claude was exhausted", () => {
   test(
     "fails fast to the parent when rate-limited after Claude is exhausted, instead of retrying Haiku in place",
     async () => {
+      const laterDispatch = Promise.withResolvers<void>()
       let haikuCalls = 0
       const child = (call: Call): Reply => {
         if (routeOf(call) !== HAIKU) return { text: `child answer from ${routeOf(call)}` }
-        // Only the first Haiku call is rate-limited, and only after 80 seconds, by which time the later dispatch has read the exhausted quota.
-        return haikuCalls++ === 0 ? { status: 429, error: "rate limited", delayMs: 80_000 } : { text: `child answer from ${HAIKU}` }
+        // A Sol dispatch proves the host has read the exhausted quota before Haiku fails.
+        return haikuCalls++ === 0 ? { status: 429, error: "rate limited", waitFor: laterDispatch.promise } : { text: `child answer from ${HAIKU}` }
       }
       const script = (call: Call): Reply =>
         call.provider === "fixture"
@@ -140,12 +141,14 @@ describe("a Haiku child that started before Claude was exhausted", () => {
         const late = await host.session()
         await host.prompt(late, "delegate again")
         await host.until(() => host.fixture.agentCalls("cli_proxy_openai").length > 0)
+        laterDispatch.resolve()
         await host.until(() => childRoutes(host.fixture.agentCalls()).length >= 3, 120_000)
         await host.settle(early)
 
         expect((await toolParts(host, early)).map((part) => part.state.status)).toEqual(["error", "completed"])
         expect(childRoutes(host.fixture.agentCalls())).toEqual([`${HAIKU}#medium`, `${SOL}#medium`, `${SOL}#medium`])
       } finally {
+        laterDispatch.resolve()
         await host.stop()
       }
     },
